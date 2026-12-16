@@ -615,8 +615,8 @@
     // navegador, desde que o RLS esteja habilitado, como no schema
     // fornecido junto com este arquivo).
     // ---------------------------------------------------------------
-    const SUPABASE_URL = 'https://kukrtjyuisxweyduslpu.supabase.co';
-    const SUPABASE_KEY = 'sb_publishable_bFN8yju7SiFW1jH_U_2rrw_JGBqmqmX';
+    const SUPABASE_URL = 'https://wcchaejzblaerhndkkym.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_uk8FFRvd9A-8jZ_Pf80lfg_z8372CXq';
 
     let supabase = null;
     let lancamentos = [];
@@ -744,7 +744,7 @@
         tabelas.forEach(([tabela, recarregar]) => {
             const canal = supabase
                 .channel('realtime-' + tabela)
-                .on('postgres_changes', { event: '*', schema: 'public', table: tabela }, () => {
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'fc_' + tabela }, () => {
                     recarregar().catch(err => console.error(err));
                 })
                 .subscribe();
@@ -758,7 +758,7 @@
     // Carregamento de dados
     // ---------------------------------------------------------------
     async function carregarUsuarios() {
-        const { data, error } = await supabase.from('usuarios').select('*').order('created_at');
+        const { data, error } = await supabase.from('fc_usuarios').select('*').order('created_at');
         if (error) throw error;
         usuariosCadastrados = data || [];
         preencherSelectUsuarios();
@@ -766,7 +766,7 @@
     }
 
     async function carregarCategorias() {
-        const { data, error } = await supabase.from('categorias').select('*').order('created_at');
+        const { data, error } = await supabase.from('fc_categorias').select('*').order('created_at');
         if (error) throw error;
         categoriasCadastradas = data || [];
         atualizarCategorias();
@@ -774,21 +774,21 @@
     }
 
     async function carregarContasPendentes() {
-        const { data, error } = await supabase.from('contas_pendentes').select('*').order('vencimento');
+        const { data, error } = await supabase.from('fc_contas_pendentes').select('*').order('vencimento');
         if (error) throw error;
         contasPendentes = data || [];
         atualizarContasVencer();
     }
 
     async function carregarMetas() {
-        const { data, error } = await supabase.from('metas').select('*').order('created_at');
+        const { data, error } = await supabase.from('fc_metas').select('*').order('created_at');
         if (error) throw error;
         metasCadastradas = data || [];
         atualizarListaMetas();
     }
 
     async function carregarTarefas() {
-        const { data, error } = await supabase.from('tarefas_casa').select('*').order('created_at');
+        const { data, error } = await supabase.from('fc_tarefas_casa').select('*').order('created_at');
         if (error) throw error;
         tarefasCadastradas = data || [];
         atualizarListaTarefas();
@@ -796,7 +796,7 @@
     }
 
     async function carregarDevocionais() {
-        const { data, error } = await supabase.from('devocionais').select('*').order('data', { ascending: false });
+        const { data, error } = await supabase.from('fc_devocionais').select('*').order('data', { ascending: false });
         if (error) throw error;
         devocionaisCadastrados = data || [];
         atualizarListaDevocionais();
@@ -806,7 +806,7 @@
     }
 
     async function carregarLancamentos() {
-        const { data, error } = await supabase.from('lancamentos').select('*').order('data');
+        const { data, error } = await supabase.from('fc_lancamentos').select('*').order('data');
         if (error) throw error;
         lancamentos = data || [];
         atualizarTabela();
@@ -819,7 +819,7 @@
     // ---------------------------------------------------------------
     // Login
     // ---------------------------------------------------------------
-    async function carregarListaCompras() { const { data, error } = await supabase.from('lista_compras').select('*').order('ordem'); if (error) throw error; listaCompras = data || []; await aplicarRolagemMensalListaCompras(); atualizarListaComprasUI(); } async function aplicarRolagemMensalListaCompras() { const hoje = new Date(); const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`; const itensVirada = listaCompras.filter(item => item.comprado && (!item.comprado_em || item.comprado_em.slice(0, 7) !== mesAtual)); if (itensVirada.length === 0) return; await Promise.all(itensVirada.map(item => { const atualizacao = { comprado: false, comprado_em: null, valor: null }; if (item.valor !== null && item.valor !== undefined) { atualizacao.valor_anterior = item.valor; atualizacao.mes_valor = item.comprado_em ? item.comprado_em.slice(0, 7) : item.mes_valor; } return supabase.from('lista_compras').update(atualizacao).eq('id', item.id); })); const { data } = await supabase.from('lista_compras').select('*').order('ordem'); if (data) listaCompras = data; } function formatarQuantidade(n) { if (n === null || n === undefined || isNaN(n)) return ''; return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0+$/, '').replace(/\.$/, ''); } function rotuloUnidade(unidade, valor) { if (unidade === 'kg') return 'kg'; if (unidade === 'unidade') return valor === 1 ? 'unidade' : 'unidades'; if (unidade === 'pacote') return valor === 1 ? 'pacote' : 'pacotes'; return unidade || ''; } function calcularQuantidadeComprar(item) { const quantidadeCasa = item.quantidade_casa; if (item.quantidade_valor !== null && item.quantidade_valor !== undefined) { if (quantidadeCasa === null || quantidadeCasa === undefined || quantidadeCasa <= 0) { return item.quantidade || `${formatarQuantidade(item.quantidade_valor)} ${rotuloUnidade(item.quantidade_unidade, item.quantidade_valor)}`.trim(); } const restante = Math.max(item.quantidade_valor - quantidadeCasa, 0); if (restante <= 0) return '✅ já tem o suficiente'; return `${formatarQuantidade(restante)} ${rotuloUnidade(item.quantidade_unidade, restante)}`.trim(); } const quantidadeTexto = item.quantidade; if (quantidadeCasa === null || quantidadeCasa === undefined || quantidadeCasa <= 0) return quantidadeTexto || '—'; const texto = quantidadeTexto || ''; const match = texto.match(/(\d+(?:[.,]\d+)?)/); if (!match) return texto || '—'; const numTotal = parseFloat(match[1].replace(',', '.')); const restante = Math.max(numTotal - quantidadeCasa, 0); const resto = texto.slice(match.index + match[1].length).trim(); if (restante <= 0) return '✅ já tem o suficiente'; const restanteFormatado = Number.isInteger(restante) ? restante : restante.toFixed(1); return `${restanteFormatado} ${resto}`.trim(); } function atualizarListaComprasUI() { const corpo = document.getElementById('tabela-lista-compras'); const corpoComprados = document.getElementById('tabela-lista-comprados'); const spanTotal = document.getElementById('total-lista-compras'); if (!corpo || !spanTotal) return; let total = 0; listaCompras.forEach(item => { total += parseFloat(item.valor) || 0; }); spanTotal.innerText = `R$ ${total.toFixed(2)}`; const pendentes = listaCompras.filter(i => !i.comprado); const comprados = listaCompras.filter(i => i.comprado); const totalItens = listaCompras.length; const compradoItens = comprados.length; const textoProgresso = document.getElementById('progresso-lista-texto'); const barraProgresso = document.getElementById('progresso-lista-barra'); if (textoProgresso) textoProgresso.innerText = `${compradoItens} de ${totalItens} itens`; if (barraProgresso) barraProgresso.style.width = (totalItens > 0 ? (compradoItens / totalItens * 100) : 0) + '%'; corpo.innerHTML = ''; if (pendentes.length === 0) { corpo.innerHTML = `<tr><td colspan="8" class="empty-msg">Nenhum item pendente.</td></tr>`; } else { pendentes.forEach(item => { const linha = document.createElement('tr'); linha.innerHTML = `<td style="text-align:center;"><input type="checkbox" onchange="toggleCompradoItemLista('${item.id}', this.checked)" style="width:18px; height:18px; cursor:pointer;"></td><td>${escapeHtml(item.nome)}</td><td><input type="text" id="qtd-${item.id}" value="${escapeHtml(item.quantidade || '')}" style="margin-bottom:0; min-width:110px;"></td><td><input type="number" step="0.01" id="casa-${item.id}" value="${item.quantidade_casa !== null && item.quantidade_casa !== undefined ? item.quantidade_casa : ''}" placeholder="0" style="margin-bottom:0; min-width:80px;"></td><td style="font-weight:600; color:#2d3748;">${calcularQuantidadeComprar(item)}</td><td>${item.valor_anterior !== null && item.valor_anterior !== undefined ? 'R$ ' + parseFloat(item.valor_anterior).toFixed(2) : '—'}</td><td><input type="number" step="0.01" id="valor-${item.id}" value="${item.valor !== null && item.valor !== undefined ? item.valor : ''}" placeholder="0.00" style="margin-bottom:0; min-width:100px;"></td><td style="white-space:nowrap;"><button class="btn-acao" onclick="aplicarItemLista('${item.id}')" title="Aplicar">✔️</button> <button class="btn-acao" onclick="excluirItemListaCompras('${item.id}')" title="Excluir">🗑️</button></td>`; corpo.appendChild(linha); }); } if (corpoComprados) { corpoComprados.innerHTML = ''; if (comprados.length === 0) { corpoComprados.innerHTML = `<tr><td colspan="5" class="empty-msg">Nenhum item comprado ainda.</td></tr>`; } else { comprados.forEach(item => { const linha = document.createElement('tr'); linha.style.background = '#eafaf0'; linha.innerHTML = `<td style="text-align:center;"><input type="checkbox" checked onchange="toggleCompradoItemLista('${item.id}', this.checked)" style="width:18px; height:18px; cursor:pointer;"></td><td style="text-decoration:line-through; color:#718096;">${escapeHtml(item.nome)}</td><td>${escapeHtml(item.quantidade || '—')}</td><td>${item.valor !== null && item.valor !== undefined ? 'R$ ' + parseFloat(item.valor).toFixed(2) : '—'}</td><td><button class="btn-acao" onclick="excluirItemListaCompras('${item.id}')" title="Excluir">🗑️</button></td>`; corpoComprados.appendChild(linha); }); } } } window.atualizarQuantidadeItemLista = async function (id, novaQuantidade) { const { error } = await supabase.from('lista_compras').update({ quantidade: novaQuantidade }).eq('id', id); if (error) { alert("Não foi possível atualizar a quantidade agora. Tente novamente."); return; } await carregarListaCompras(); }; window.atualizarValorItemLista = async function (id, novoValorTexto) { const item = listaCompras.find(i => i.id === id); if (!item) return; const novoValor = novoValorTexto === '' ? null : parseFloat(novoValorTexto); const hoje = new Date(); const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`; const atualizacao = {}; if (item.mes_valor !== mesAtual && item.valor !== null && item.valor !== undefined) { atualizacao.valor_anterior = item.valor; } atualizacao.valor = novoValor; atualizacao.mes_valor = novoValor === null ? item.mes_valor : mesAtual; const { error } = await supabase.from('lista_compras').update(atualizacao).eq('id', id); if (error) { alert("Não foi possível atualizar o valor agora. Tente novamente."); return; } await carregarListaCompras(); }; window.toggleCompradoItemLista = async function (id, marcado) { const hoje = new Date().toISOString().split('T')[0]; const { error } = await supabase.from('lista_compras').update({ comprado: marcado, comprado_em: marcado ? hoje : null }).eq('id', id); if (error) { alert("Não foi possível atualizar agora. Tente novamente."); return; } await carregarListaCompras(); }; window.aplicarItemLista = async function (id) { const qtdInput = document.getElementById(`qtd-${id}`); const valorInput = document.getElementById(`valor-${id}`); const casaInput = document.getElementById(`casa-${id}`); if (!qtdInput || !valorInput) return; const item = listaCompras.find(i => i.id === id); if (!item) return; const novaQuantidade = qtdInput.value.trim(); const novoValorTexto = valorInput.value; const novoValor = novoValorTexto === '' ? null : parseFloat(novoValorTexto); const novaQuantidadeCasa = casaInput && casaInput.value !== '' ? parseFloat(casaInput.value) : null; const hoje = new Date(); const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`; const atualizacao = { quantidade: novaQuantidade || null, quantidade_casa: novaQuantidadeCasa }; if (novaQuantidade !== (item.quantidade || '')) { atualizacao.quantidade_valor = null; atualizacao.quantidade_unidade = null; } if (item.mes_valor !== mesAtual && item.valor !== null && item.valor !== undefined) { atualizacao.valor_anterior = item.valor; } atualizacao.valor = novoValor; atualizacao.mes_valor = novoValor === null ? item.mes_valor : mesAtual; const { error } = await supabase.from('lista_compras').update(atualizacao).eq('id', id); if (error) { alert("Não foi possível aplicar as alterações agora. Tente novamente."); return; } await carregarListaCompras(); }; window.adicionarItemListaCompras = async function (event) { event.preventDefault(); const nome = document.getElementById('novo-item-nome').value.trim(); const qtdValorTexto = document.getElementById('novo-item-qtd-valor').value; const unidadeSelecionada = document.getElementById('novo-item-unidade').value; const unidadeOutro = document.getElementById('novo-item-unidade-outro').value.trim(); const valorTexto = document.getElementById('novo-item-valor').value; if (!nome) return; const quantidadeValor = qtdValorTexto === '' ? null : parseFloat(qtdValorTexto); const quantidadeUnidade = unidadeSelecionada === 'outro' ? (unidadeOutro || null) : unidadeSelecionada; const quantidade = (quantidadeValor !== null && quantidadeUnidade) ? `${formatarQuantidade(quantidadeValor)} ${rotuloUnidade(quantidadeUnidade, quantidadeValor)}`.trim() : (quantidadeUnidade || null); const maiorOrdem = listaCompras.reduce((max, i) => Math.max(max, i.ordem || 0), 0); const hoje = new Date(); const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`; const valor = valorTexto === '' ? null : parseFloat(valorTexto); const { error } = await supabase.from('lista_compras').insert({ nome, quantidade: quantidade || null, quantidade_valor: quantidadeValor, quantidade_unidade: quantidadeUnidade, valor, valor_anterior: null, mes_valor: valor === null ? null : mesAtual, ordem: maiorOrdem + 1 }); if (error) { alert("Não foi possível adicionar o item agora. Tente novamente."); return; } await carregarListaCompras(); event.target.reset(); const outroWrap = document.getElementById('novo-item-unidade-outro-wrap'); if (outroWrap) outroWrap.style.display = 'none'; }; window.excluirItemListaCompras = async function (id) { if (!confirm("Deseja realmente excluir este item da lista?")) return; const { error } = await supabase.from('lista_compras').delete().eq('id', id); if (error) { alert("Não foi possível excluir agora. Tente novamente."); return; } await carregarListaCompras(); }; function preencherSelectUsuarios() {
+    async function carregarListaCompras() { const { data, error } = await supabase.from('fc_lista_compras').select('*').order('ordem'); if (error) throw error; listaCompras = data || []; await aplicarRolagemMensalListaCompras(); atualizarListaComprasUI(); } async function aplicarRolagemMensalListaCompras() { const hoje = new Date(); const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`; const itensVirada = listaCompras.filter(item => item.comprado && (!item.comprado_em || item.comprado_em.slice(0, 7) !== mesAtual)); if (itensVirada.length === 0) return; await Promise.all(itensVirada.map(item => { const atualizacao = { comprado: false, comprado_em: null, valor: null }; if (item.valor !== null && item.valor !== undefined) { atualizacao.valor_anterior = item.valor; atualizacao.mes_valor = item.comprado_em ? item.comprado_em.slice(0, 7) : item.mes_valor; } return supabase.from('fc_lista_compras').update(atualizacao).eq('id', item.id); })); const { data } = await supabase.from('fc_lista_compras').select('*').order('ordem'); if (data) listaCompras = data; } function formatarQuantidade(n) { if (n === null || n === undefined || isNaN(n)) return ''; return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0+$/, '').replace(/\.$/, ''); } function rotuloUnidade(unidade, valor) { if (unidade === 'kg') return 'kg'; if (unidade === 'unidade') return valor === 1 ? 'unidade' : 'unidades'; if (unidade === 'pacote') return valor === 1 ? 'pacote' : 'pacotes'; return unidade || ''; } function calcularQuantidadeComprar(item) { const quantidadeCasa = item.quantidade_casa; if (item.quantidade_valor !== null && item.quantidade_valor !== undefined) { if (quantidadeCasa === null || quantidadeCasa === undefined || quantidadeCasa <= 0) { return item.quantidade || `${formatarQuantidade(item.quantidade_valor)} ${rotuloUnidade(item.quantidade_unidade, item.quantidade_valor)}`.trim(); } const restante = Math.max(item.quantidade_valor - quantidadeCasa, 0); if (restante <= 0) return '✅ já tem o suficiente'; return `${formatarQuantidade(restante)} ${rotuloUnidade(item.quantidade_unidade, restante)}`.trim(); } const quantidadeTexto = item.quantidade; if (quantidadeCasa === null || quantidadeCasa === undefined || quantidadeCasa <= 0) return quantidadeTexto || '—'; const texto = quantidadeTexto || ''; const match = texto.match(/(\d+(?:[.,]\d+)?)/); if (!match) return texto || '—'; const numTotal = parseFloat(match[1].replace(',', '.')); const restante = Math.max(numTotal - quantidadeCasa, 0); const resto = texto.slice(match.index + match[1].length).trim(); if (restante <= 0) return '✅ já tem o suficiente'; const restanteFormatado = Number.isInteger(restante) ? restante : restante.toFixed(1); return `${restanteFormatado} ${resto}`.trim(); } function atualizarListaComprasUI() { const corpo = document.getElementById('tabela-lista-compras'); const corpoComprados = document.getElementById('tabela-lista-comprados'); const spanTotal = document.getElementById('total-lista-compras'); if (!corpo || !spanTotal) return; let total = 0; listaCompras.forEach(item => { total += parseFloat(item.valor) || 0; }); spanTotal.innerText = `R$ ${total.toFixed(2)}`; const pendentes = listaCompras.filter(i => !i.comprado); const comprados = listaCompras.filter(i => i.comprado); const totalItens = listaCompras.length; const compradoItens = comprados.length; const textoProgresso = document.getElementById('progresso-lista-texto'); const barraProgresso = document.getElementById('progresso-lista-barra'); if (textoProgresso) textoProgresso.innerText = `${compradoItens} de ${totalItens} itens`; if (barraProgresso) barraProgresso.style.width = (totalItens > 0 ? (compradoItens / totalItens * 100) : 0) + '%'; corpo.innerHTML = ''; if (pendentes.length === 0) { corpo.innerHTML = `<tr><td colspan="8" class="empty-msg">Nenhum item pendente.</td></tr>`; } else { pendentes.forEach(item => { const linha = document.createElement('tr'); linha.innerHTML = `<td style="text-align:center;"><input type="checkbox" onchange="toggleCompradoItemLista('${item.id}', this.checked)" style="width:18px; height:18px; cursor:pointer;"></td><td>${escapeHtml(item.nome)}</td><td><input type="text" id="qtd-${item.id}" value="${escapeHtml(item.quantidade || '')}" style="margin-bottom:0; min-width:110px;"></td><td><input type="number" step="0.01" id="casa-${item.id}" value="${item.quantidade_casa !== null && item.quantidade_casa !== undefined ? item.quantidade_casa : ''}" placeholder="0" style="margin-bottom:0; min-width:80px;"></td><td style="font-weight:600; color:#2d3748;">${calcularQuantidadeComprar(item)}</td><td>${item.valor_anterior !== null && item.valor_anterior !== undefined ? 'R$ ' + parseFloat(item.valor_anterior).toFixed(2) : '—'}</td><td><input type="number" step="0.01" id="valor-${item.id}" value="${item.valor !== null && item.valor !== undefined ? item.valor : ''}" placeholder="0.00" style="margin-bottom:0; min-width:100px;"></td><td style="white-space:nowrap;"><button class="btn-acao" onclick="aplicarItemLista('${item.id}')" title="Aplicar">✔️</button> <button class="btn-acao" onclick="excluirItemListaCompras('${item.id}')" title="Excluir">🗑️</button></td>`; corpo.appendChild(linha); }); } if (corpoComprados) { corpoComprados.innerHTML = ''; if (comprados.length === 0) { corpoComprados.innerHTML = `<tr><td colspan="5" class="empty-msg">Nenhum item comprado ainda.</td></tr>`; } else { comprados.forEach(item => { const linha = document.createElement('tr'); linha.style.background = '#eafaf0'; linha.innerHTML = `<td style="text-align:center;"><input type="checkbox" checked onchange="toggleCompradoItemLista('${item.id}', this.checked)" style="width:18px; height:18px; cursor:pointer;"></td><td style="text-decoration:line-through; color:#718096;">${escapeHtml(item.nome)}</td><td>${escapeHtml(item.quantidade || '—')}</td><td>${item.valor !== null && item.valor !== undefined ? 'R$ ' + parseFloat(item.valor).toFixed(2) : '—'}</td><td><button class="btn-acao" onclick="excluirItemListaCompras('${item.id}')" title="Excluir">🗑️</button></td>`; corpoComprados.appendChild(linha); }); } } } window.atualizarQuantidadeItemLista = async function (id, novaQuantidade) { const { error } = await supabase.from('fc_lista_compras').update({ quantidade: novaQuantidade }).eq('id', id); if (error) { alert("Não foi possível atualizar a quantidade agora. Tente novamente."); return; } await carregarListaCompras(); }; window.atualizarValorItemLista = async function (id, novoValorTexto) { const item = listaCompras.find(i => i.id === id); if (!item) return; const novoValor = novoValorTexto === '' ? null : parseFloat(novoValorTexto); const hoje = new Date(); const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`; const atualizacao = {}; if (item.mes_valor !== mesAtual && item.valor !== null && item.valor !== undefined) { atualizacao.valor_anterior = item.valor; } atualizacao.valor = novoValor; atualizacao.mes_valor = novoValor === null ? item.mes_valor : mesAtual; const { error } = await supabase.from('fc_lista_compras').update(atualizacao).eq('id', id); if (error) { alert("Não foi possível atualizar o valor agora. Tente novamente."); return; } await carregarListaCompras(); }; window.toggleCompradoItemLista = async function (id, marcado) { const hoje = new Date().toISOString().split('T')[0]; const { error } = await supabase.from('fc_lista_compras').update({ comprado: marcado, comprado_em: marcado ? hoje : null }).eq('id', id); if (error) { alert("Não foi possível atualizar agora. Tente novamente."); return; } await carregarListaCompras(); }; window.aplicarItemLista = async function (id) { const qtdInput = document.getElementById(`qtd-${id}`); const valorInput = document.getElementById(`valor-${id}`); const casaInput = document.getElementById(`casa-${id}`); if (!qtdInput || !valorInput) return; const item = listaCompras.find(i => i.id === id); if (!item) return; const novaQuantidade = qtdInput.value.trim(); const novoValorTexto = valorInput.value; const novoValor = novoValorTexto === '' ? null : parseFloat(novoValorTexto); const novaQuantidadeCasa = casaInput && casaInput.value !== '' ? parseFloat(casaInput.value) : null; const hoje = new Date(); const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`; const atualizacao = { quantidade: novaQuantidade || null, quantidade_casa: novaQuantidadeCasa }; if (novaQuantidade !== (item.quantidade || '')) { atualizacao.quantidade_valor = null; atualizacao.quantidade_unidade = null; } if (item.mes_valor !== mesAtual && item.valor !== null && item.valor !== undefined) { atualizacao.valor_anterior = item.valor; } atualizacao.valor = novoValor; atualizacao.mes_valor = novoValor === null ? item.mes_valor : mesAtual; const { error } = await supabase.from('fc_lista_compras').update(atualizacao).eq('id', id); if (error) { alert("Não foi possível aplicar as alterações agora. Tente novamente."); return; } await carregarListaCompras(); }; window.adicionarItemListaCompras = async function (event) { event.preventDefault(); const nome = document.getElementById('novo-item-nome').value.trim(); const qtdValorTexto = document.getElementById('novo-item-qtd-valor').value; const unidadeSelecionada = document.getElementById('novo-item-unidade').value; const unidadeOutro = document.getElementById('novo-item-unidade-outro').value.trim(); const valorTexto = document.getElementById('novo-item-valor').value; if (!nome) return; const quantidadeValor = qtdValorTexto === '' ? null : parseFloat(qtdValorTexto); const quantidadeUnidade = unidadeSelecionada === 'outro' ? (unidadeOutro || null) : unidadeSelecionada; const quantidade = (quantidadeValor !== null && quantidadeUnidade) ? `${formatarQuantidade(quantidadeValor)} ${rotuloUnidade(quantidadeUnidade, quantidadeValor)}`.trim() : (quantidadeUnidade || null); const maiorOrdem = listaCompras.reduce((max, i) => Math.max(max, i.ordem || 0), 0); const hoje = new Date(); const mesAtual = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`; const valor = valorTexto === '' ? null : parseFloat(valorTexto); const { error } = await supabase.from('fc_lista_compras').insert({ nome, quantidade: quantidade || null, quantidade_valor: quantidadeValor, quantidade_unidade: quantidadeUnidade, valor, valor_anterior: null, mes_valor: valor === null ? null : mesAtual, ordem: maiorOrdem + 1 }); if (error) { alert("Não foi possível adicionar o item agora. Tente novamente."); return; } await carregarListaCompras(); event.target.reset(); const outroWrap = document.getElementById('novo-item-unidade-outro-wrap'); if (outroWrap) outroWrap.style.display = 'none'; }; window.excluirItemListaCompras = async function (id) { if (!confirm("Deseja realmente excluir este item da lista?")) return; const { error } = await supabase.from('fc_lista_compras').delete().eq('id', id); if (error) { alert("Não foi possível excluir agora. Tente novamente."); return; } await carregarListaCompras(); }; function preencherSelectUsuarios() {
         const select = document.getElementById('login-usuario');
         const valorAtual = select.value;
         select.innerHTML = '';
@@ -881,7 +881,7 @@
             return;
         }
 
-        const { error } = await supabase.from('usuarios').insert({ nome, senha });
+        const { error } = await supabase.from('fc_usuarios').insert({ nome, senha });
         if (error) { alert("Não foi possível salvar o usuário agora. Tente novamente."); return; }
         await carregarUsuarios();
         event.target.reset();
@@ -894,7 +894,7 @@
             return;
         }
         if (!confirm("Deseja realmente excluir este usuário?")) return;
-        const { error } = await supabase.from('usuarios').delete().eq('id', id);
+        const { error } = await supabase.from('fc_usuarios').delete().eq('id', id);
         if (error) { alert("Não foi possível excluir agora. Tente novamente."); return; }
         await carregarUsuarios();
     };
@@ -948,7 +948,7 @@
             return;
         }
 
-        const { error } = await supabase.from('categorias').insert({ tipo, nome });
+        const { error } = await supabase.from('fc_categorias').insert({ tipo, nome });
         if (error) { alert("Não foi possível salvar a categoria agora. Tente novamente."); return; }
         await carregarCategorias();
         event.target.reset();
@@ -957,7 +957,7 @@
 
     window.excluirCategoria = async function (id) {
         if (!confirm("Deseja realmente excluir esta categoria?")) return;
-        const { error } = await supabase.from('categorias').delete().eq('id', id);
+        const { error } = await supabase.from('fc_categorias').delete().eq('id', id);
         if (error) { alert("Não foi possível excluir agora. Tente novamente."); return; }
         await carregarCategorias();
     };
@@ -1020,21 +1020,21 @@
         const status = document.getElementById('nova-meta-status').value;
         if (!titulo) return;
 
-        const { error } = await supabase.from('metas').insert({ titulo, status });
+        const { error } = await supabase.from('fc_metas').insert({ titulo, status });
         if (error) { alert("Não foi possível salvar a meta agora. Tente novamente."); return; }
         await carregarMetas();
         event.target.reset();
     };
 
     window.atualizarStatusMeta = async function (id, status) {
-        const { error } = await supabase.from('metas').update({ status }).eq('id', id);
+        const { error } = await supabase.from('fc_metas').update({ status }).eq('id', id);
         if (error) { alert("Não foi possível atualizar a meta agora. Tente novamente."); return; }
         await carregarMetas();
     };
 
     window.excluirMeta = async function (id) {
         if (!confirm("Deseja realmente excluir esta meta?")) return;
-        const { error } = await supabase.from('metas').delete().eq('id', id);
+        const { error } = await supabase.from('fc_metas').delete().eq('id', id);
         if (error) { alert("Não foi possível excluir agora. Tente novamente."); return; }
         await carregarMetas();
     };
@@ -1073,7 +1073,7 @@
         const descricao = document.getElementById('nova-tarefa-descricao').value.trim();
         if (!descricao) return;
 
-        const { error } = await supabase.from('tarefas_casa').insert({ descricao });
+        const { error } = await supabase.from('fc_tarefas_casa').insert({ descricao });
         if (error) { alert("Não foi possível salvar a tarefa agora. Tente novamente."); return; }
         await carregarTarefas();
         event.target.reset();
@@ -1081,14 +1081,14 @@
 
     window.alternarTarefa = async function (id, concluida) {
         const atualizacao = { concluida, concluida_em: concluida ? new Date().toISOString() : null };
-        const { error } = await supabase.from('tarefas_casa').update(atualizacao).eq('id', id);
+        const { error } = await supabase.from('fc_tarefas_casa').update(atualizacao).eq('id', id);
         if (error) { alert("Não foi possível atualizar a tarefa agora. Tente novamente."); return; }
         await carregarTarefas();
     };
 
     window.excluirTarefa = async function (id) {
         if (!confirm("Deseja realmente excluir esta tarefa?")) return;
-        const { error } = await supabase.from('tarefas_casa').delete().eq('id', id);
+        const { error } = await supabase.from('fc_tarefas_casa').delete().eq('id', id);
         if (error) { alert("Não foi possível excluir agora. Tente novamente."); return; }
         await carregarTarefas();
     };
@@ -1166,7 +1166,7 @@
         const profecia = document.getElementById('devocional-profecia').value.trim();
         if (!data) return;
 
-        const { error } = await supabase.from('devocionais').insert({
+        const { error } = await supabase.from('fc_devocionais').insert({
             data,
             versiculo: versiculo || null,
             palavra: palavra || null,
@@ -1180,7 +1180,7 @@
 
     window.excluirDevocional = async function (id) {
         if (!confirm("Deseja realmente excluir este devocional?")) return;
-        const { error } = await supabase.from('devocionais').delete().eq('id', id);
+        const { error } = await supabase.from('fc_devocionais').delete().eq('id', id);
         if (error) { alert("Não foi possível excluir agora. Tente novamente."); return; }
         await carregarDevocionais();
     };
@@ -1413,7 +1413,7 @@
         const vencimento = document.getElementById('nova-conta-vencimento').value;
         const valor = parseFloat(valorTexto);
         if (!descricao || !vencimento || isNaN(valor)) return;
-        const { error } = await supabase.from('contas_pendentes').insert({ descricao, valor, vencimento });
+        const { error } = await supabase.from('fc_contas_pendentes').insert({ descricao, valor, vencimento });
         if (error) { alert("Não foi possível adicionar a conta agora. Tente novamente."); return; }
         event.target.reset();
         await carregarContasPendentes();
@@ -1421,7 +1421,7 @@
 
     window.excluirContaPendente = async function (id) {
         if (!confirm('Deseja realmente excluir esta conta?')) return;
-        const { error } = await supabase.from('contas_pendentes').delete().eq('id', id);
+        const { error } = await supabase.from('fc_contas_pendentes').delete().eq('id', id);
         if (error) { alert("Não foi possível excluir agora. Tente novamente."); return; }
         await carregarContasPendentes();
     };
@@ -1431,14 +1431,14 @@
         const valorPago = inputValor ? parseFloat(inputValor.value) : null;
         if (inputValor && isNaN(valorPago)) { alert("Valor inválido."); return; }
         const atualizacao = { pago: true, pago_em: new Date().toISOString(), valor_pago: valorPago };
-        const tabela = origem === 'lancamento' ? 'lancamentos' : 'contas_pendentes';
+        const tabela = origem === 'lancamento' ? 'fc_lancamentos' : 'fc_contas_pendentes';
         const { error } = await supabase.from(tabela).update(atualizacao).eq('id', id);
         if (error) { alert("Não foi possível atualizar agora. Tente novamente."); return; }
         if (origem === 'lancamento') { await carregarLancamentos(); } else { await carregarContasPendentes(); }
     };
 
     window.desfazerPagamento = async function (id, origem) {
-        const tabela = origem === 'lancamento' ? 'lancamentos' : 'contas_pendentes';
+        const tabela = origem === 'lancamento' ? 'fc_lancamentos' : 'fc_contas_pendentes';
         const { error } = await supabase.from(tabela).update({ pago: false, pago_em: null, valor_pago: null }).eq('id', id);
         if (error) { alert("Não foi possível desfazer agora. Tente novamente."); return; }
         if (origem === 'lancamento') { await carregarLancamentos(); } else { await carregarContasPendentes(); }
@@ -1479,11 +1479,11 @@
                 let nomeCategoria = qtdParcelas > 1 ? `${categoria} (${i + 1}/${qtdParcelas})` : categoria;
                 novos.push({ data: dataFormatada, tipo: tipo, categoria: nomeCategoria, valor: valorParcelaDigitado, observacao: observacaoDigitada || null });
             }
-            const { error } = await supabase.from('lancamentos').insert(novos);
+            const { error } = await supabase.from('fc_lancamentos').insert(novos);
             if (error) { alert("Não foi possível salvar o lançamento agora. Tente novamente."); return; }
         } else {
             const atualizado = { data: dataInicial, tipo: tipo, categoria: categoria, valor: valorParcelaDigitado, observacao: observacaoDigitada || null };
-            const { error } = await supabase.from('lancamentos').update(atualizado).eq('id', editId);
+            const { error } = await supabase.from('fc_lancamentos').update(atualizado).eq('id', editId);
             if (error) { alert("Não foi possível salvar as alterações agora. Tente novamente."); return; }
             document.getElementById('edit-index').value = -1;
             document.getElementById('titulo-form').innerText = "Novo Lançamento";
@@ -1532,7 +1532,7 @@
             return itemBase === nomeBaseCategoria && item.tipo === itemSelecionado.tipo;
         });
 
-        const { error } = await supabase.from('lancamentos').delete().in('id', relacionados.map(r => r.id));
+        const { error } = await supabase.from('fc_lancamentos').delete().in('id', relacionados.map(r => r.id));
         if (error) { alert("Não foi possível excluir agora. Tente novamente."); return; }
         await carregarLancamentos();
     };
