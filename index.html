@@ -1472,19 +1472,64 @@
 
         if (editId === '-1' || !editId) {
             const novos = [];
+            const grupoParcela = qtdParcelas > 1 ? crypto.randomUUID() : null;
             for (let i = 0; i < qtdParcelas; i++) {
                 let dataObj = new Date(dataInicial + 'T00:00:00');
                 dataObj.setMonth(dataObj.getMonth() + i);
                 let dataFormatada = dataObj.toISOString().split('T')[0];
                 let nomeCategoria = qtdParcelas > 1 ? `${categoria} (${i + 1}/${qtdParcelas})` : categoria;
-                novos.push({ data: dataFormatada, tipo: tipo, categoria: nomeCategoria, valor: valorParcelaDigitado, observacao: observacaoDigitada || null });
+                novos.push({ data: dataFormatada, tipo: tipo, categoria: nomeCategoria, valor: valorParcelaDigitado, observacao: observacaoDigitada || null, parcela_grupo: grupoParcela });
             }
             const { error } = await supabase.from('fc_lancamentos').insert(novos);
             if (error) { alert("Não foi possível salvar o lançamento agora. Tente novamente."); return; }
         } else {
-            const atualizado = { data: dataInicial, tipo: tipo, categoria: categoria, valor: valorParcelaDigitado, observacao: observacaoDigitada || null };
-            const { error } = await supabase.from('fc_lancamentos').update(atualizado).eq('id', editId);
-            if (error) { alert("Não foi possível salvar as alterações agora. Tente novamente."); return; }
+            const itemAtual = lancamentos.find(l => l.id === editId);
+            const parcelaMatch = itemAtual ? itemAtual.categoria.match(/^(.*) \((\d+)\/(\d+)\)$/) : null;
+
+            if (itemAtual && parcelaMatch && parseInt(parcelaMatch[3]) > 1) {
+                const nomeBase = parcelaMatch[1];
+                const indiceAtual = parseInt(parcelaMatch[2]);
+                const totalParcelas = parseInt(parcelaMatch[3]);
+
+                const extrairIndice = (cat) => { const m = cat.match(/\((\d+)\/(\d+)\)$/); return m ? parseInt(m[1]) : null; };
+
+                let irmaosFuturos;
+                if (itemAtual.parcela_grupo) {
+                    irmaosFuturos = lancamentos.filter(l => l.parcela_grupo === itemAtual.parcela_grupo);
+                } else {
+                    irmaosFuturos = lancamentos.filter(l => {
+                        const m = l.categoria.match(/^(.*) \((\d+)\/(\d+)\)$/);
+                        return m && m[1] === nomeBase && parseInt(m[3]) === totalParcelas && l.tipo === itemAtual.tipo;
+                    });
+                }
+                irmaosFuturos = irmaosFuturos
+                    .map(l => ({ item: l, idx: extrairIndice(l.categoria) }))
+                    .filter(l => l.idx !== null && l.idx >= indiceAtual);
+
+                const grupoCompartilhado = itemAtual.parcela_grupo || crypto.randomUUID();
+                const dataEditada = new Date(dataInicial + 'T00:00:00');
+
+                const atualizacoes = irmaosFuturos.map(({ item, idx }) => {
+                    const dataObj = new Date(dataEditada);
+                    dataObj.setMonth(dataObj.getMonth() + (idx - indiceAtual));
+                    const dataFormatada = dataObj.toISOString().split('T')[0];
+                    const payload = {
+                        data: dataFormatada,
+                        tipo: tipo,
+                        categoria: `${categoria} (${idx}/${totalParcelas})`,
+                        valor: valorParcelaDigitado,
+                        observacao: observacaoDigitada || null,
+                        parcela_grupo: grupoCompartilhado,
+                    };
+                    return supabase.from('fc_lancamentos').update(payload).eq('id', item.id);
+                });
+                const resultados = await Promise.all(atualizacoes);
+                if (resultados.some(r => r.error)) { alert("Não foi possível salvar as alterações agora. Tente novamente."); return; }
+            } else {
+                const atualizado = { data: dataInicial, tipo: tipo, categoria: categoria, valor: valorParcelaDigitado, observacao: observacaoDigitada || null };
+                const { error } = await supabase.from('fc_lancamentos').update(atualizado).eq('id', editId);
+                if (error) { alert("Não foi possível salvar as alterações agora. Tente novamente."); return; }
+            }
             document.getElementById('edit-index').value = -1;
             document.getElementById('titulo-form').innerText = "Novo Lançamento";
             document.getElementById('btn-submit-text').innerText = "Adicionar Lançamento";
