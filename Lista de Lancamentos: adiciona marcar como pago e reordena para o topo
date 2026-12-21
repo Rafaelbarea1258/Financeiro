@@ -1591,6 +1591,11 @@
             if (mesFiltro === 'all') return true;
             return item.data.startsWith(mesFiltro);
         });
+        lancamentosFiltrados.sort((a, b) => {
+            if (!!a.pago !== !!b.pago) return a.pago ? -1 : 1;
+            if (a.pago) return (b.pago_em || '').localeCompare(a.pago_em || '');
+            return a.data.localeCompare(b.data);
+        });
 
         let totalEntradas = 0;
         let totalSaidas = 0;
@@ -1620,10 +1625,12 @@
                 <td>${item.observacao ? escapeHtml(item.observacao) : '<span style="color:#a0aec0;">—</span>'}</td>
                 <td><span style="color:${item.tipo === 'Entrada' ? '#15803d' : '#b91c1c'};">R$ ${item.valor}</span></td>
                 <td>
+                    <button class="btn-acao" onclick="${item.pago ? `desfazerPagamento('${item.id}', 'lancamento')` : `marcarComoPago('${item.id}', 'lancamento')`}" title="${item.pago ? 'Pago - clique para desfazer' : 'Marcar como pago'}">${item.pago ? '✅' : '⬜'}</button>
                     <button class="btn-acao" onclick="editarLancamento('${item.id}')" title="Editar">✏️</button>
                     <button class="btn-acao" onclick="excluirLancamento('${item.id}')" title="Excluir Todas as Parcelas">🗑️</button>
                 </td>
             `;
+            if (item.pago) { linha.style.background = '#eafaf1'; }
             corpo.appendChild(linha);
         });
     }
