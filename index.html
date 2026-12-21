@@ -1625,7 +1625,7 @@
                 <td>${item.observacao ? escapeHtml(item.observacao) : '<span style="color:#a0aec0;">—</span>'}</td>
                 <td><span style="color:${item.tipo === 'Entrada' ? '#15803d' : '#b91c1c'};">R$ ${item.valor}</span></td>
                 <td>
-                    <button class="btn-acao" onclick="${item.pago ? `desfazerPagamento('${item.id}', 'lancamento')` : `marcarComoPago('${item.id}', 'lancamento')`}" title="${item.pago ? 'Pago - clique para desfazer' : 'Marcar como pago'}">${item.pago ? '✅' : '⬜'}</button>
+                                        <input type="checkbox" ${item.pago ? 'checked' : ''} onchange="this.checked ? marcarComoPago('${item.id}', 'lancamento') : desfazerPagamento('${item.id}', 'lancamento')" title="${item.pago ? 'Pago - clique para desfazer' : 'Marcar como pago'}" style="width:18px; height:18px; cursor:pointer; vertical-align:middle; margin-right:8px;">
                     <button class="btn-acao" onclick="editarLancamento('${item.id}')" title="Editar">✏️</button>
                     <button class="btn-acao" onclick="excluirLancamento('${item.id}')" title="Excluir Todas as Parcelas">🗑️</button>
                 </td>
