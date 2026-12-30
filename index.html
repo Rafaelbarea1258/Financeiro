@@ -914,8 +914,20 @@
         document.getElementById('app-screen').classList.remove('hidden');
         document.getElementById('user-greeting').innerText = `Logado como: ${usuario}`;
         usuarioAtualNome = usuario;
+        const ehOliver = (usuario || '').trim().toLowerCase() === 'oliver';
         const menuOliver = document.getElementById('menu-item-oliver');
-        if (menuOliver) menuOliver.style.display = (usuario || '').trim().toLowerCase() === 'oliver' ? '' : 'none';
+        if (menuOliver) menuOliver.style.display = ehOliver ? '' : 'none';
+        if (ehOliver) {
+            document.querySelectorAll('.sidebar-menu li').forEach(li => {
+                if (li.id !== 'menu-item-oliver') li.style.display = 'none';
+            });
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.sidebar-menu a').forEach(a => a.classList.remove('active'));
+            const tabOliver = document.getElementById('tab-oliver');
+            if (tabOliver) tabOliver.classList.add('active');
+            const linkOliver = menuOliver ? menuOliver.querySelector('a') : null;
+            if (linkOliver) linkOliver.classList.add('active');
+        }
         const inputData = document.getElementById('data');
         if (inputData && !inputData.value) {
             const hoje = new Date();
