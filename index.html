@@ -200,6 +200,7 @@
             <li><a onclick="mudarAba('simulacao', this)">Simulador de Compra</a></li>
             <li><a onclick="mudarAba('listacompras', this)">Lista de Compras</a></li><li><a onclick="mudarAba('categorias', this)">Gerenciar Categorias</a></li>
             <li><a onclick="mudarAba('usuarios', this)">Gerenciar Usuários</a></li>
+            <li id="menu-item-oliver" style="display:none;"><a onclick="mudarAba('oliver', this)">Minhas Finanças</a></li>
         </ul>
     </div>
 
@@ -604,6 +605,59 @@
                 </div>
             </div>
 
+
+            <!-- ABA MINHAS FINANÇAS (OLIVER) -->
+            <div id="tab-oliver" class="tab-content">
+                <div class="card" style="border-left: 4px solid #805ad5;">
+                    <h3>🧒 Minhas Finanças (Oliver)</h3>
+                    <p style="color:#718096; font-size:0.85rem; margin-bottom:15px;">Área separada, só para o Oliver controlar as próprias entradas, saídas e poupança. Não afeta os lançamentos da casa.</p>
+                    <div class="resumo-card">
+                        <div class="resumo-item"><h4>Total Entradas</h4><p id="oliver-resumo-entradas" class="text-green">R$ 0,00</p></div>
+                        <div class="resumo-item"><h4>Total Saídas</h4><p id="oliver-resumo-saidas" class="text-red">R$ 0,00</p></div>
+                        <div class="resumo-item"><h4>Poupança</h4><p id="oliver-resumo-poupanca" class="text-blue">R$ 0,00</p></div>
+                        <div class="resumo-item"><h4>Saldo Disponível</h4><p id="oliver-resumo-saldo">R$ 0,00</p></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>Novo Lançamento</h3>
+                    <form onsubmit="cadastrarLancamentoOliver(event)" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
+                        <div style="flex:1; min-width:140px;">
+                            <label>Data</label>
+                            <input type="date" id="oliver-data" required style="margin-bottom:0;">
+                        </div>
+                        <div style="flex:1; min-width:140px;">
+                            <label>Tipo</label>
+                            <select id="oliver-tipo" style="margin-bottom:0;">
+                                <option value="Entrada">Entrada</option>
+                                <option value="Saída">Saída</option>
+                                <option value="Poupança">Poupança</option>
+                            </select>
+                        </div>
+                        <div style="flex:2; min-width:160px;">
+                            <label>Descrição</label>
+                            <input type="text" id="oliver-descricao" placeholder="Ex: Mesada, Lanche, Guardar..." style="margin-bottom:0;">
+                        </div>
+                        <div style="flex:1; min-width:120px;">
+                            <label>Valor (R$)</label>
+                            <input type="number" step="0.01" id="oliver-valor" placeholder="0.00" required style="margin-bottom:0;">
+                        </div>
+                        <button type="submit" class="btn-primary" style="width:auto; padding:10px 20px; margin-bottom:0;">Adicionar</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h3>Lançamentos</h3>
+                    <div class="table-scroll">
+                    <table>
+                        <thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Valor</th><th>Ação</th></tr></thead>
+                        <tbody id="tabela-oliver"></tbody>
+                    </table>
+                    </div>
+                    <div class="scroll-hint">⇠ arraste a tabela para o lado para ver mais ⇢</div>
+                </div>
+            </div>
+
         </div>
     </div>
 </div>
@@ -626,6 +680,8 @@
     let metasCadastradas = [];
     let tarefasCadastradas = [];
     let devocionaisCadastrados = []; let listaCompras = [];
+    let oliverLancamentos = [];
+    let usuarioAtualNome = '';
     let meuGrafico = null;
     let graficoCategorias = null;
     let graficoSemestral = null;
@@ -715,7 +771,8 @@
                 carregarLancamentos(),
                 carregarMetas(), carregarListaCompras(),
                 carregarTarefas(),
-                carregarDevocionais()
+                carregarDevocionais(),
+                carregarOliverLancamentos()
             ]);
 
             configurarRealtime();
@@ -739,7 +796,8 @@
             ['lancamentos', carregarLancamentos],
             ['metas', carregarMetas],
             ['tarefas_casa', carregarTarefas],
-            ['devocionais', carregarDevocionais], ['lista_compras', carregarListaCompras]
+            ['devocionais', carregarDevocionais], ['lista_compras', carregarListaCompras],
+            ['oliver_lancamentos', carregarOliverLancamentos]
         ];
         tabelas.forEach(([tabela, recarregar]) => {
             const canal = supabase
@@ -855,10 +913,18 @@
         document.getElementById('login-screen').style.display = 'none';
         document.getElementById('app-screen').classList.remove('hidden');
         document.getElementById('user-greeting').innerText = `Logado como: ${usuario}`;
+        usuarioAtualNome = usuario;
+        const menuOliver = document.getElementById('menu-item-oliver');
+        if (menuOliver) menuOliver.style.display = (usuario || '').trim().toLowerCase() === 'oliver' ? '' : 'none';
         const inputData = document.getElementById('data');
         if (inputData && !inputData.value) {
             const hoje = new Date();
             inputData.value = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+        }
+        const inputOliverData = document.getElementById('oliver-data');
+        if (inputOliverData && !inputOliverData.value) {
+            const hoje = new Date();
+            inputOliverData.value = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
         }
     }
 
@@ -911,6 +977,90 @@
             corpo.appendChild(linha);
         });
     }
+
+    // ---------------------------------------------------------------
+    // Minhas Finanças (Oliver) — área separada, tabela própria, não
+    // entra em nenhum total/gráfico do resto do sistema.
+    // ---------------------------------------------------------------
+    async function carregarOliverLancamentos() {
+        const { data, error } = await supabase.from('fc_oliver_lancamentos').select('*').order('data');
+        if (error) throw error;
+        oliverLancamentos = data || [];
+        atualizarTabelaOliver();
+    }
+
+    function atualizarTabelaOliver() {
+        const corpo = document.getElementById('tabela-oliver');
+        if (!corpo) return;
+        corpo.innerHTML = '';
+
+        let totalEntradas = 0, totalSaidas = 0, totalPoupanca = 0;
+        oliverLancamentos.forEach(item => {
+            const val = parseFloat(item.valor) || 0;
+            if (item.tipo === 'Entrada') totalEntradas += val;
+            else if (item.tipo === 'Saída') totalSaidas += val;
+            else if (item.tipo === 'Poupança') totalPoupanca += val;
+        });
+        const saldo = totalEntradas - totalSaidas - totalPoupanca;
+
+        const elEntradas = document.getElementById('oliver-resumo-entradas');
+        const elSaidas = document.getElementById('oliver-resumo-saidas');
+        const elPoupanca = document.getElementById('oliver-resumo-poupanca');
+        const elSaldo = document.getElementById('oliver-resumo-saldo');
+        if (elEntradas) elEntradas.innerText = `R$ ${totalEntradas.toFixed(2)}`;
+        if (elSaidas) elSaidas.innerText = `R$ ${totalSaidas.toFixed(2)}`;
+        if (elPoupanca) elPoupanca.innerText = `R$ ${totalPoupanca.toFixed(2)}`;
+        if (elSaldo) {
+            elSaldo.innerText = `R$ ${saldo.toFixed(2)}`;
+            elSaldo.className = saldo >= 0 ? 'text-green' : 'text-red';
+        }
+
+        if (oliverLancamentos.length === 0) {
+            corpo.innerHTML = `<tr><td colspan="5" class="empty-msg">Nenhum lançamento ainda.</td></tr>`;
+            return;
+        }
+
+        const corTipoOliver = { 'Entrada': '#15803d', 'Saída': '#b91c1c', 'Poupança': '#3182ce' };
+        oliverLancamentos.forEach((item) => {
+            const linha = document.createElement('tr');
+            const cor = corTipoOliver[item.tipo] || '#2d3748';
+            linha.innerHTML = `
+                <td>${item.data.split('-').reverse().join('/')}</td>
+                <td><span style="color:${cor}; font-weight:600;">${escapeHtml(item.tipo)}</span></td>
+                <td>${item.descricao ? escapeHtml(item.descricao) : '<span style="color:#a0aec0;">—</span>'}</td>
+                <td><span style="color:${cor};">R$ ${parseFloat(item.valor).toFixed(2)}</span></td>
+                <td><button class="btn-acao" onclick="excluirLancamentoOliver('${item.id}')" title="Excluir">🗑️</button></td>
+            `;
+            corpo.appendChild(linha);
+        });
+    }
+
+    window.cadastrarLancamentoOliver = async function (event) {
+        event.preventDefault();
+        const data = document.getElementById('oliver-data').value;
+        const tipo = document.getElementById('oliver-tipo').value;
+        const descricao = document.getElementById('oliver-descricao').value.trim();
+        const valorTexto = document.getElementById('oliver-valor').value;
+        if (!data || valorTexto === '') return;
+        const valor = parseFloat(valorTexto).toFixed(2);
+
+        const { error } = await supabase.from('fc_oliver_lancamentos').insert({ data, tipo, descricao: descricao || null, valor });
+        if (error) { alert("Não foi possível salvar o lançamento agora. Tente novamente."); return; }
+        await carregarOliverLancamentos();
+        event.target.reset();
+        const inputData = document.getElementById('oliver-data');
+        if (inputData) {
+            const hoje = new Date();
+            inputData.value = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}-${String(hoje.getDate()).padStart(2, '0')}`;
+        }
+    };
+
+    window.excluirLancamentoOliver = async function (id) {
+        if (!confirm("Deseja realmente excluir este lançamento?")) return;
+        const { error } = await supabase.from('fc_oliver_lancamentos').delete().eq('id', id);
+        if (error) { alert("Não foi possível excluir agora. Tente novamente."); return; }
+        await carregarOliverLancamentos();
+    };
 
     window.mudarAba = function (abaId, elemento) {
         document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
