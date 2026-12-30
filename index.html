@@ -631,7 +631,8 @@
                             <select id="oliver-tipo" style="margin-bottom:0;">
                                 <option value="Entrada">Entrada</option>
                                 <option value="Saída">Saída</option>
-                                <option value="Poupança">Poupança</option>
+                                <option value="Poupança">Poupança (guardar)</option>
+                                <option value="Saída Poupança">Saída da Poupança (tirar)</option>
                             </select>
                         </div>
                         <div style="flex:2; min-width:160px;">
@@ -1012,6 +1013,7 @@
             if (item.tipo === 'Entrada') totalEntradas += val;
             else if (item.tipo === 'Saída') totalSaidas += val;
             else if (item.tipo === 'Poupança') totalPoupanca += val;
+            else if (item.tipo === 'Saída Poupança') totalPoupanca -= val;
         });
         const saldo = totalEntradas - totalSaidas - totalPoupanca;
 
@@ -1032,7 +1034,7 @@
             return;
         }
 
-        const corTipoOliver = { 'Entrada': '#15803d', 'Saída': '#b91c1c', 'Poupança': '#3182ce' };
+        const corTipoOliver = { 'Entrada': '#15803d', 'Saída': '#b91c1c', 'Poupança': '#3182ce', 'Saída Poupança': '#b45309' };
         oliverLancamentos.forEach((item) => {
             const linha = document.createElement('tr');
             const cor = corTipoOliver[item.tipo] || '#2d3748';
